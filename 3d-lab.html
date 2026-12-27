@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>ReGenX – Virtual EV Regenerative Braking Laboratory</title>
+<meta name="description" content="Interactive 3D virtual laboratory of the ReGenX flywheel regenerative braking prototype. All values are simulated.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1f6;--pn:#fff;--fg:#0b1f3f;--mu:#56627a;--ln:#c9d1df;--nv:#0b2a5c;--ac:#1f5fd0;--gr:#1a8a4a;--or:#d9730d;--rd:#c0262d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a1424;--pn:#12203a;--fg:#e6ecf7;--mu:#9aa8c2;--ln:#2a3a5a;--nv:#16377a}}
+:root[data-theme=dark]{--bg:#0a1424;--pn:#12203a;--fg:#e6ecf7;--mu:#9aa8c2;--ln:#2a3a5a;--nv:#16377a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",Roboto,Arial,sans-serif}
+header{background:var(--nv);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+header b{font-size:20px;letter-spacing:.5px}header span{opacity:.8;font-size:12px}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}nav button{background:transparent;color:#fff;border:1px solid #ffffff55;padding:6px 12px;cursor:pointer;font:inherit}nav button.on{background:#fff;color:var(--nv)}
+.ban{background:#fff4d6;color:#5b4300;padding:5px 16px;font-size:12px;border-bottom:1px solid #e3cf95}
+.pg{display:none;padding:12px 16px}.pg.on{display:block}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:12px}@media(max-width:960px){.row{grid-template-columns:1fr}}
+.pn{background:var(--pn);border:1px solid var(--ln);padding:10px;margin-bottom:12px}.pn h3{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--mu)}
+#vp{position:relative;height:520px;background:#dfe3e8;border:1px solid var(--ln)}#c3{width:100%;height:100%;display:block;touch-action:none}
+.vb{position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap}.vb button,.sm{background:var(--pn);color:var(--fg);border:1px solid var(--ln);padding:4px 9px;cursor:pointer;font:12px inherit}
+.cap{position:absolute;left:8px;bottom:6px;font-size:11px;color:#344;background:#ffffffb0;padding:2px 6px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ib{padding:10px 4px;border:2px solid #222;border-bottom-width:5px;font-weight:700;color:#fff;cursor:pointer;letter-spacing:.5px;font-size:13px}
+.ib:active{border-bottom-width:2px}.b1{background:#1f5fd0}.b2{background:#b8870b}.b3{background:#5a6270}.b4{background:#2e3a4f}
+#es{grid-column:1/3;justify-self:center;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff5a5a,#b0121a);border:6px solid #e8a400;color:#fff;font-weight:700;cursor:pointer;box-shadow:0 4px 0 #6b4d00}
+label.sl{display:block;margin-top:8px;font-size:12px;color:var(--mu)}input[type=range]{width:100%}
+.led{display:inline-block;width:14px;height:14px;border-radius:50%;background:#444;margin-right:6px;vertical-align:middle}
+.rd{display:grid;grid-template-columns:1fr 1fr;gap:4px}.rd div{background:#0c1a30;color:#8fe3ff;padding:4px 8px;font:12px "Consolas",monospace}.rd small{display:block;color:#8aa0c4;font-size:10px}.rd b{font-size:16px;color:#fff}
+#flow{margin-top:8px;padding:6px 8px;font-size:12px;border-left:4px solid var(--ln)}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--ln);padding:5px 8px;text-align:left;vertical-align:top}th{background:var(--nv);color:#fff;font-weight:600}
+.st{font-weight:600}.sT{color:var(--gr)}.sA,.sV{color:var(--or)}.sP{color:var(--ac)}
+canvas#gc,#bars{width:100%;background:#fff;border:1px solid var(--ln)}
+pre#ser{height:180px;overflow:auto;background:#0c1a30;color:#9fe;padding:8px;font-size:12px}
+.sc button{margin:2px}details summary{cursor:pointer;font-weight:600}.pr{display:grid;grid-template-columns:1fr 80px;gap:3px;font-size:12px;margin-top:6px}.pr input{width:80px}
+</style></head><body>
+<header><b>ReGenX</b><span>Virtual EV Regenerative Braking Laboratory · Team Volt Wagon · RV College of Engineering, Bengaluru</span>
+<nav id="nav"><button data-p="lab" class="on">3D Laboratory</button><button data-p="ana">Energy Recovery</button><button data-p="bms">Battery / BMS</button><button data-p="hw">Hardware Status</button><button data-p="ard">Arduino Monitoring</button></nav></header>
+<div class="ban">VIRTUAL SIMULATION – all values are model outputs, not measurements. Defaults are illustrative, not hardware operating settings. Motor ratings, flywheel dimensions and safe limits are unverified.</div>
+
+<section id="lab" class="pg on"><div class="row"><div>
+<div id="vp"><canvas id="c3"></canvas>
+<div class="vb"><button onclick="V(0,.1)">Front</button><button onclick="V(0,1.5)">Top</button><button onclick="V(1.57,.1)">Side</button><button onclick="V(.7,.5)">Isometric</button><button onclick="document.getElementById('vp').requestFullscreen()">Full screen</button></div>
+<div class="cap">Drag = orbit · wheel = zoom · click a part to inspect · Transparent enclosure = PROPOSED safety feature (not in photographs). Rotation drawn at 10% speed to avoid strobing.</div></div>
+<div class="pn" style="margin-top:12px"><h3>Live graphs (simulated)</h3>
+<div style="margin-bottom:6px"><button class="sm" id="gp">Pause graph</button> <button class="sm" onclick="H.length=0">Clear graph</button> <button class="sm" onclick="csv()">Export CSV</button> <button class="sm" onclick="png()">Download image</button> Window <select id="gz" class="sm"><option value="20">20 s</option><option value="60" selected>60 s</option><option value="180">180 s</option></select></div>
+<canvas id="gc" width="1200" height="600"></canvas>
+<small style="color:var(--mu)">Background: <span style="color:#1f5fd0">■</span> Drive <span style="color:#1a8a4a">■</span> Brake/Regen <span style="color:#777">■</span> Coast <span style="color:#c0262d">■</span> E-stop</small></div></div>
+<div>
+<div class="pn"><h3>Control panel</h3><div class="ctl">
+<button class="ib b1" onclick="M('DRIVE')">DRIVE</button><button class="ib b2" onclick="M('BRAKE')">BRAKE / REGEN</button>
+<button class="ib b3" onclick="M('COAST')">COAST</button><button class="ib b4" id="pb" onclick="pz()">PAUSE</button>
+<button id="es" onclick="M('ESTOP')">E-STOP</button><button class="ib b4" style="grid-column:1/3" onclick="rs()">RESET</button></div>
+<label class="sl">Accelerator <b id="av">70</b>%<input type="range" id="ac" min="0" max="100" value="70"></label>
+<label class="sl">Braking intensity <b id="bv">60</b>%<input type="range" id="br" min="5" max="100" value="60"></label>
+<div style="margin-top:8px"><span class="led" id="l1"></span>Drive <span class="led" id="l2"></span>Regen <span class="led" id="l3"></span>Fault</div></div>
+<div class="pn"><h3>Dashboard · <span id="mode">IDLE</span></h3><div style="display:flex;gap:8px"><canvas id="gg" width="150" height="150"></canvas><div class="rd" id="rd" style="flex:1"></div></div>
+<div id="flow"></div><div style="margin-top:6px;font-size:12px">BMS: <b id="bmsv"></b></div></div>
+<div class="pn"><h3>Component inspector</h3><div id="insp">Click a component in the 3D scene.</div></div>
+<div class="pn"><details><summary>Virtual parameters</summary><div class="pr" id="pr"></div></details></div>
+</div></div></section>
+
+<section id="ana" class="pg"><div class="pn"><h3>Experiment A (coast) vs Experiment B (regenerative braking) – identical start: 100 rad/s</h3>
+<table id="at"></table><canvas id="bars" width="900" height="200" style="margin-top:10px"></canvas>
+<p>Regenerative braking is not "stopping a motor": coasting dissipates kinetic energy as friction heat, whereas regeneration applies a controlled generator torque so part of the kinetic energy becomes electrical energy; the rest is lost in conversion. Energy is conserved: start KE = final KE + friction + conversion loss + recovered. A real experiment needs verified measurements of energy delivered to an appropriate electrical load or storage system. These numbers are model results only.</p></div></section>
+
+<section id="bms" class="pg"><div class="row"><div class="pn"><h3>Simulated scenarios</h3><div class="sc" id="sc"></div>
+<p>Use Drive/Brake on the 3D Laboratory tab to see the effect. When charging is prohibited, recovered energy is not added to the battery and regeneration is shown as unavailable.</p>
+<p><b>Note:</b> an Arduino monitoring program is not a substitute for a hardware battery management and charging protection system.</p></div>
+<div class="pn"><h3>Battery panel (simulated)</h3><div class="rd" id="bm"></div></div></div></section>
+
+<section id="hw" class="pg"><div class="pn"><h3>Hardware status</h3><table>
+<tr><th>Item</th><th>Status</th><th>Note</th></tr>
+<tr><td>Arduino Uno monitoring system (buttons, LEDs, LCD 0x27, DS18B20, serial 9600)</td><td class="st sT">Tested and working</td><td>Reported working by the team</td></tr>
+<tr><td>INA219 (0x40) and voltage sensor (A0)</td><td class="st sV">Requires technician verification</td><td>Not validated in the complete motor power circuit</td></tr>
+<tr><td>12V 1A adapter</td><td class="st sA">Available but unverified</td><td>Rating does not establish motor or charging suitability</td></tr>
+<tr><td>12V 2600mAh Li-ion pack</td><td class="st sA">Available but unverified</td><td>Label rating only; protection and charge limits unverified</td></tr>
+<tr><td>775-style brushed DC motor</td><td class="st sV">Requires technician verification</td><td>Exact ratings unknown</td></tr>
+<tr><td>BTS7960 IBT-2 driver</td><td class="st sA">Available but unverified</td><td>Not assumed to provide controlled battery charging</td></tr>
+<tr><td>Charging / buck-boost modules, ACS712, relay module, fuse holder</td><td class="st sV">Requires technician verification</td><td>Compatibility unverified</td></tr>
+<tr><td>Emergency stop button</td><td class="st sV">Requires technician verification</td><td>Physical interlock not verified</td></tr>
+<tr><td>Transparent protective enclosure</td><td class="st sP">Optional / proposed</td><td>Safety feature, not in photographs</td></tr></table></div>
+<div class="pn"><h3>Technician checklist</h3><ul>
+<li>Power compatibility: motor ratings, stall and regen current, adapter and battery limits.</li>
+<li>Energy recovery: verified path and load/storage; measure energy rather than assume it.</li>
+<li>Measurement limits: sensor range, shunt placement, calibration against a reference meter.</li>
+<li>Battery protection: hardware BMS, charge and temperature cut-offs.</li>
+<li>Fuse selection: rating chosen by a qualified technician for the verified circuit.</li>
+<li>Emergency stopping: hardware disconnect that does not rely on software.</li>
+<li>Mechanical guarding: secure the flywheel, chain and sprockets before any run.</li></ul>
+<p>No wiring design is provided here. Nothing on this page approves a physical connection.</p></div></section>
+
+<section id="ard" class="pg"><div class="pn"><h3>Arduino monitoring (read-only, Web Serial, 9600 baud)</h3>
+<button class="sm" onclick="conn()">Connect Arduino</button> <button class="sm" onclick="disc()">Disconnect</button>
+<p id="as">Disconnected. No Arduino data – nothing here is simulated.</p>
+<table id="at2"><tr><th>Field (as received)</th><th>Value</th><th>Received</th></tr></table>
+<p><b>Last line:</b> <span id="al">–</span> · <b>Last received:</b> <span id="at3">never</span></p>
+<pre id="ser"></pre>
+<p style="color:var(--mu)">This viewer never writes to the port. Fields are parsed generically from "name: number" or "name=number" lines, because the Arduino sketch was not available to confirm the exact format. Missing fields show "no data". Without Web Serial, use the 3D Laboratory tab (virtual mode).</p></div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),TAU=6.2832;
+const P={m:8,r:.15,k:.5,effM:.8,effC:.7,cap:2.6,Tmax:1.5,Tb:1.2,fc:.12,fb:.002,amb:28,wmax:150,RAT:40/12};
+const J=()=>P.k*P.m*P.r*P.r;
+const newS=()=>({w:0,soc:.6,T:P.amb,t:0,Erec:0,Ef:0,Ec:0,Wb:0,Ein:0,Td:0,Tb:0,Pr:0,I:0,V:12.6,Pe:0,Ek:0,chg:1,dOK:1,Ekb:0,Erb:0});
+function step(S,dt,c){
+ const w=S.w,j=J(),hot=c.sc=='hot'||S.T>=50,tf=c.sc=='tfail';
+ const chg=!(c.sc=='full'||S.soc>=.999||hot||tf||c.sc=='noregen'),dOK=S.soc>.03&&!hot;
+ let Td=0,Tb=0,Te=0;const m=c.mode;
+ if(m=='DRIVE'&&dOK)Td=c.acc*P.Tmax*Math.max(0,1-w/P.wmax)*(c.sc=='low'?.5:1);
+ if(m=='BRAKE'&&chg)Tb=c.brk*P.Tb*Math.min(1,w/8);
+ if(m=='ESTOP'&&w>0)Te=.4;
+ const Tf=w>0?P.fc*Math.min(1,w/2)+P.fb*w+1e-5*w*w:0;
+ const Tn=Td-Tb-Tf-Te;let dte=dt,dw=Tn/j*dt;
+ if(w+dw<0){dte=dt*w/-dw;dw=-w}
+ const wa=w+dw/2,Wd=Td*wa*dte,Wb=Tb*wa*dte;
+ const Pin=Td>0?Td*w/P.effM+3*c.acc:0,Pr=Tb*w*P.effC;
+ S.Ef+=(Tf+Te)*wa*dte;S.Wb+=Wb;S.Erec+=Wb*P.effC;S.Ec+=Wb*(1-P.effC)+(Pin>0?Math.max(0,Pin*dt-Wd):0);S.Ein+=Wd;
+ S.w=w+dw;S.Ek=.5*j*S.w*S.w;
+ const Vs=9.6+3*S.soc;let I=0;if(Pin>0)I=-Pin/Vs;else if(Pr>0)I=Pr/Vs;
+ S.I=I;S.V=Vs+.15*I;S.Pe=S.V*I;S.Pr=Pr;S.Td=Td;S.Tb=Tb+Te;S.chg=chg;S.dOK=dOK;S.hot=hot;S.tf=tf;
+ S.soc=Math.min(1,Math.max(0,S.soc+I*dt/(P.cap*3600)));
+ S.T+=((I*I*.08-(S.T-P.amb))/50)*dt;if(c.sc=='hot')S.T=Math.max(S.T,55);
+ S.t+=dt;
+}
+let S=newS(),C={mode:'IDLE',acc:.7,brk:.6,sc:'normal'},paused=false,latch=false,H=[],lastH=0;
+function M(m){if(latch)return;if(m=='ESTOP')latch=true;if(m=='BRAKE'||m=='COAST'||m=='DRIVE'){S.Ekb=S.Ek;S.Erb=S.Erec}C.mode=m}
+function rs(){S=newS();C.mode='IDLE';C.sc='normal';latch=false;H.length=0;lastH=0;paused=false;$('pb').textContent='PAUSE'}
+function pz(){paused=!paused;$('pb').textContent=paused?'RESUME':'PAUSE'}
+$('ac').oninput=e=>{C.acc=e.target.value/100;$('av').textContent=e.target.value};
+$('br').oninput=e=>{C.brk=e.target.value/100;$('bv').textContent=e.target.value};
+// params
+[['m','Flywheel mass kg',1],['r','Flywheel radius m',1],['effC','Conversion efficiency',1],['effM','Motor efficiency',1],['fc','Friction torque N·m',1],['cap','Battery Ah',1],['amb','Ambient °C',1]].forEach(a=>{
+ const l=document.createElement('span');l.textContent=a[1];const i=document.createElement('input');i.type='number';i.step='any';i.value=P[a[0]];
+ i.onchange=()=>{const v=parseFloat(i.value);if(v>0||a[0]=='amb')P[a[0]]=v;anaRun()};$('pr').append(l,i)});
+$('pr').insertAdjacentHTML('beforeend','<span style="grid-column:1/3;color:var(--mu)">J = ½·m·r² (solid disc). Illustrative values.</span>');
+// tabs
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button,.pg').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.p).classList.add('on');if(b.dataset.p=='lab')rz()});
+// scenarios
+[['normal','Normal battery'],['full','Full battery'],['low','Low battery'],['hot','Overheating'],['tfail','Temp sensor failure'],['noregen','Regeneration unavailable'],['estop','Emergency stop']].forEach(s=>{
+ const b=document.createElement('button');b.className='sm';b.textContent=s[1];b.onclick=()=>{if(s[0]=='estop'){M('ESTOP');return}C.sc=s[0];if(s[0]=='full')S.soc=1;if(s[0]=='low')S.soc=.08;if(s[0]=='hot')S.T=55};$('sc').append(b)});
+const RD=[['rpm','Flywheel RPM'],['om','ω rad/s'],['td','Motor torque N·m'],['tb','Braking torque N·m'],['vb','Voltage V'],['ib','Current A'],['pe','Power W'],['ek','Kinetic energy J'],['pr','Recovered power W'],['er','Recovered J'],['wh','Recovered Wh'],['soc','SoC %'],['tmp','Batt. temp °C'],['ef','Recovery eff. %']];
+$('rd').innerHTML=RD.map(r=>`<div><small>${r[1]}</small><b id="${r[0]}">–</b></div>`).join('');
+$('bm').innerHTML=['SoC %','Voltage V','Temperature','Charge/discharge','Protection','Sensor health'].map((r,i)=>`<div><small>${r}</small><b id="m${i}">–</b></div>`).join('');
+// 3D
+const cv=$('c3'),R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.shadowMap.enabled=true;
+const sc=new THREE.Scene();sc.background=new THREE.Color(0xdfe3e8);
+const cam=new THREE.PerspectiveCamera(40,1,.1,50);
+sc.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.7));
+const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(2,5,3);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);Object.assign(dl.shadow.camera,{left:-3,right:3,top:3,bottom:-3});sc.add(dl);
+const picks=[];
+const mat=(c,o)=>new THREE.MeshPhongMaterial(Object.assign({color:c,specular:0x555555,shininess:40},o));
+const ST={specular:0xffffff,shininess:110};
+function mk(g,c,id,par,x,y,z,o){const m=new THREE.Mesh(g,mat(c,o));m.position.set(x||0,y||0,z||0);m.castShadow=m.receiveShadow=true;m.userData.id=id;par.add(m);if(id)picks.push(m);return m}
+const bx=(w,h,d,c,id,p,x,y,z,o)=>mk(new THREE.BoxGeometry(w,h,d),c,id,p,x,y,z,o);
+function cz(r,h,c,id,p,x,y,z,o){const m=mk(new THREE.CylinderGeometry(r,r,h,40),c,id,p,x,y,z,o);m.rotation.x=Math.PI/2;return m}
+const grd=new THREE.Mesh(new THREE.PlaneGeometry(14,14),mat(0xcfd5de));grd.rotation.x=-Math.PI/2;grd.position.y=-.09;grd.receiveShadow=true;sc.add(grd);
+bx(3.4,.08,2.2,0x8b6b45,'base',sc,0,-.04,0);
+const F=[-.4,.85],ZS=.22;
+// flywheel
+const fly=new THREE.Group();fly.position.set(F[0],F[1],0);sc.add(fly);
+cz(.5,.14,0xb9bec6,'fly',fly,0,0,0,ST);cz(.42,.145,0xa01818,'fly',fly,0,0,0);cz(.08,.22,0xb9bec6,'fly',fly,0,0,0,ST);
+for(let k=0;k<6;k++){const a=k*TAU/6;cz(.06,.15,0x1a1a1a,'fly',fly,.26*Math.cos(a),.26*Math.sin(a),0)}
+for(let k=0;k<8;k++){const a=k*TAU/8+.4;cz(.018,.16,0xd0d4da,'fly',fly,.37*Math.cos(a),.37*Math.sin(a),0,ST)}
+bx(.04,.2,.16,0xffffff,'fly',fly,0,.33,0);
+cz(.04,1.1,0xc8ccd2,'shaft',sc,F[0],F[1],.1,ST);
+[-.3,.4].forEach(z=>{bx(.2,.2,.14,0x7d838c,'brg',sc,F[0],F[1],z,ST);bx(.16,.7,.12,0x7d838c,'brg',sc,F[0],.4,z)});
+[-.3,.4].forEach(z=>bx(2.2,.05,.06,0x9aa0a8,'frame',sc,0,.065,z,ST));[-1.1,1.1].forEach(x=>bx(.06,.05,.7,0x9aa0a8,'frame',sc,x,.065,.05,ST));
+// sprockets
+const R1=.26,R2=R1/P.RAT,C2=[.8,.45];
+function sprock(r,n,x,y,id){const g=new THREE.Group();g.position.set(x,y,ZS);sc.add(g);cz(r,.03,0xa8adb5,id,g,0,0,0,ST);for(let k=0;k<n;k++){const a=k*TAU/n;const t=bx(.03,.045,.03,0xa8adb5,id,g,r*Math.cos(a),r*Math.sin(a),0,ST);t.rotation.z=a}return g}
+const spL=sprock(R1,40,F[0],F[1],'spL'),spS=sprock(R2,12,C2[0],C2[1],'spS');
+// motor
+cz(.1,.5,0xc4c8ce,'motor',sc,C2[0],C2[1],-.05,{specular:0xffffff,shininess:90});cz(.012,.08,0xdddddd,'motor',sc,C2[0],C2[1],.25,ST);cz(.103,.03,0x222222,'motor',sc,C2[0],C2[1],-.28);
+bx(.18,.3,.4,0x4a4f58,'brk',sc,C2[0],.17,-.1);
+// chain path
+const dx=C2[0]-F[0],dy=C2[1]-F[1],dist=Math.hypot(dx,dy),th=Math.atan2(dy,dx),be=Math.acos((R1-R2)/dist),pts=[];
+for(let i=0;i<=40;i++){const a=be+(TAU-2*be)*i/40;pts.push([R1*Math.cos(a),R1*Math.sin(a)])}
+for(let i=0;i<=16;i++){const a=-be+2*be*i/16;pts.push([dist+R2*Math.cos(a),R2*Math.sin(a)])}
+pts.push(pts[0]);const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+const CL=cum[cum.length-1],NL=60,links=[];for(let i=0;i<NL;i++)links.push(bx(.035,.014,.03,0x5b5f66,'chain',sc,0,0,ZS,ST));
+function chainAt(off){links.forEach((l,i)=>{const s=(off+i*CL/NL)%CL;let k=1;while(cum[k]<s)k++;const f=(s-cum[k-1])/(cum[k]-cum[k-1]),a=pts[k-1],b=pts[k],u=a[0]+(b[0]-a[0])*f,v=a[1]+(b[1]-a[1])*f;
+ l.position.set(F[0]+u*Math.cos(th)-v*Math.sin(th),F[1]+u*Math.sin(th)+v*Math.cos(th),ZS);l.rotation.z=th+Math.atan2(b[1]-a[1],b[0]-a[0])})}
+// enclosure (proposed, not pickable)
+const en=new THREE.Mesh(new THREE.BoxGeometry(2.6,1.5,1),new THREE.MeshPhongMaterial({color:0x9fc4e8,transparent:true,opacity:.1,depthWrite:false}));en.position.set(.05,.75,.05);sc.add(en);
+const edg=new THREE.LineSegments(new THREE.EdgesGeometry(en.geometry),new THREE.LineBasicMaterial({color:0x4a7fb0}));edg.position.copy(en.position);sc.add(edg);
+// electronics
+const ledM=[0x2a6bff,0xffd400,0xff2020].map(c=>{const m=mk(new THREE.SphereGeometry(.025,16,12),c,null,sc,0,.07,.84);return m});
+[[-.6],[-.45],[-.3]].forEach((x,i)=>{ledM[i].position.x=x[0]});
+bx(.55,.04,.4,0x1f4fa8,'ard',sc,-1.1,.02,.85);bx(.1,.06,.09,0xc0c4ca,'ard',sc,-1.33,.07,.85,ST);bx(.12,.03,.12,0x111111,'ard',sc,-1.05,.055,.85);
+bx(.7,.03,.28,0xf3f3ee,'bread',sc,-.45,.015,.95);
+const lcm=bx(.5,.2,.04,0x1c3f9c,'lcd',sc,-.45,.12,.65);lcm.rotation.x=-.25;
+const lc=document.createElement('canvas');lc.width=320;lc.height=80;const lx=lc.getContext('2d'),lt=new THREE.CanvasTexture(lc);
+const lp=new THREE.Mesh(new THREE.PlaneGeometry(.44,.11),new THREE.MeshBasicMaterial({map:lt}));lp.position.set(0,0,.022);lcm.add(lp);
+function lcd(a,b){lx.fillStyle='#2f63d8';lx.fillRect(0,0,320,80);lx.fillStyle='#e8f2ff';lx.font='bold 30px monospace';lx.fillText(a.padEnd(16).slice(0,16),8,32);lx.fillText(b.padEnd(16).slice(0,16),8,68);lt.needsUpdate=true}
+bx(.3,.03,.22,0x1f4fa8,'bts',sc,.2,.015,.85);bx(.26,.1,.16,0x161616,'bts',sc,.2,.08,.85);
+bx(.14,.02,.1,0x1f6fd0,'ina',sc,-.05,.01,.75);bx(.14,.02,.1,0x1f4fa8,'acs',sc,.05,.01,1.0);
+bx(.5,.14,.25,0x1e56c8,'batt',sc,.85,.07,.95);
+bx(.2,.04,.12,0xc62828,'conv',sc,1.3,.02,.7);bx(.2,.04,.12,0x1f5fd0,'conv',sc,1.3,.02,.85);bx(.2,.04,.12,0x2e9a4a,'conv',sc,1.3,.02,1.0);
+bx(.3,.04,.2,0x1f4fa8,'relay',sc,.55,.02,.7);bx(.2,.05,.08,0x161616,'fuse',sc,.85,.025,.7);
+bx(.22,.1,.22,0xe8a400,'estop',sc,-1.5,.05,.95);cz(.07,.06,0xd01818,'estop',sc,-1.5,.13,.95);
+bx(.6,.03,.4,0x555a62,'laptop',sc,1.3,.015,-.5);const scr=bx(.6,.4,.02,0x0a1a3a,'laptop',sc,1.3,.2,-.7);scr.rotation.x=-.2;
+bx(.2,.07,.12,0x161616,'adapter',sc,1.4,.035,.1);
+// inspector
+const MS='Mechanical – modelled from team description; dimensions unverified',TS='Tested and working (monitoring program)',AS='Available but unverified',PS='Proposed',VS='Requires technician verification';
+const INFO={fly:['Flywheel','Stores energy as ½Jω². Silver rim, red inner face.',MS,'Drive: spun up via the chain. Brake: its kinetic energy returns through the chain to the motor acting as generator. Coast: slows by friction only.'],
+shaft:['Flywheel shaft','Carries flywheel and large sprocket.',MS,'Rotates with the flywheel in every mode.'],
+brg:['Bearing supports','Cast supports holding the shaft; bearing friction is part of the loss model.',MS,'Passive in all modes.'],
+spL:['Large sprocket (40 T illustrative)','Couples shaft and chain.',MS,'Turns at flywheel speed; the small sprocket turns faster by the tooth ratio.'],
+spS:['Motor sprocket (12 T illustrative)','Couples motor shaft and chain.',MS,'Turns 3.33× faster than the flywheel in this model.'],
+chain:['Roller chain','Transmits torque between sprockets.',MS,'Linear speed = ω × sprocket pitch radius.'],
+motor:['Brushed DC motor (775-style?)','Drives the flywheel; acts as a generator in regeneration. Ratings unknown.',VS,'Drive: consumes power. Brake: generator. Coast: no driving torque.'],
+brk:['Motor bracket','Holds the motor in line with the chain.',MS,'Passive.'],frame:['Supporting frame','Rectangular metal frame.',MS,'Passive.'],base:['Wooden baseboard','Demonstration base.',MS,'Passive.'],
+ard:['Arduino Uno','Monitoring: buttons, DS18B20, LEDs, LCD, INA219, voltage sensor.',TS,'Monitors all modes; does not itself prove charging protection.'],
+bread:['Breadboard','Prototype wiring.',AS,'Not suitable for high motor current.'],
+lcd:['16×2 LCD (0x27)','Shows mode, SoC, V, I, temperature, warnings.',TS,'Shows DRIVE, REGEN, COAST or EMERGENCY STOP.'],
+bts:['BTS7960 IBT-2 driver','Motor driver. Not assumed to provide controlled battery charging.',AS,'Drive: delivers motor power. Brake: recovery path unverified.'],
+ina:['INA219 (0x40)','Current/voltage sensor.',VS+' (not validated in the full motor circuit)','Measurement only.'],acs:['ACS712','Hall current sensor.',AS,'Measurement only.'],
+batt:['12V 2600mAh Li-ion pack','Energy storage.',AS,'Discharges in Drive; charging in regeneration needs verified protection.'],
+conv:['HW-102 / LM2596 / HW-907ABC modules','Buck-boost, buck and USB-C modules.',VS+' – compatibility unverified','Conceptual role only.'],
+relay:['4-channel relay module','Switching.',AS,'Not a verified part of any approved circuit.'],fuse:['Inline blade fuse holder','Overcurrent protection.',VS+' – fuse rating','Rating must be chosen by a technician.'],
+estop:['Emergency stop button','Mushroom button in yellow housing.',VS,'E-stop: disables drive; flywheel then slows.'],laptop:['Laptop','Shows the monitoring dashboard.',AS,'Display only.'],adapter:['12V 1A adapter','Supply.',AS,'Rating alone does not confirm motor/charging suitability.']};
+let sel=null;
+function show(id){sel=id;const i=INFO[id];$('insp').innerHTML=`<b>${i[0]}</b><br>${i[1]}<br><b>Status:</b> ${i[2]}<br><b>Modes:</b> ${i[3]}<br><button class="sm" onclick="closeup()">Close-up</button> <button class="sm" onclick="V(.7,.5)">Reset view</button>`;
+ picks.forEach(m=>{m.material.emissive.setHex(m.userData.id==id?0x16408a:0)})}
+// camera
+let az=.7,el=.5,D=4.6,tg=new THREE.Vector3(0,.45,.2),tg2=tg.clone(),az2=az,el2=el,D2=D;
+function V(a,e){az2=a;el2=e;D2=4.6;tg2.set(0,.45,.2)}
+function closeup(){const m=picks.find(p=>p.userData.id==sel);if(m){m.getWorldPosition(tg2);D2=1.5}}
+let dr=null,mv=0;cv.onpointerdown=e=>{dr=[e.clientX,e.clientY];mv=0;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(!dr)return;const dx=e.clientX-dr[0],dy=e.clientY-dr[1];mv+=Math.abs(dx)+Math.abs(dy);dr=[e.clientX,e.clientY];az-=dx*.006;el=Math.max(.02,Math.min(1.5,el+dy*.006));az2=az;el2=el};
+cv.onpointerup=e=>{dr=null;if(mv<5){const r=cv.getBoundingClientRect(),rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);const h=rc.intersectObjects(picks)[0];if(h)show(h.object.userData.id)}};
+cv.onwheel=e=>{e.preventDefault();D2=Math.max(1,Math.min(9,D2*(1+e.deltaY*.001)))};
+function rz(){const w=$('vp').clientWidth,h=$('vp').clientHeight;if(!w)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(rz).observe($('vp'));
+// gauge
+function gauge(rpm){const c=$('gg'),x=c.getContext('2d');x.clearRect(0,0,150,150);x.fillStyle='#fff';x.beginPath();x.arc(75,75,72,0,TAU);x.fill();x.strokeStyle='#0b2a5c';x.lineWidth=3;x.stroke();
+ for(let i=0;i<=8;i++){const a=.75*Math.PI+i/8*1.5*Math.PI;x.beginPath();x.moveTo(75+56*Math.cos(a),75+56*Math.sin(a));x.lineTo(75+66*Math.cos(a),75+66*Math.sin(a));x.lineWidth=2;x.stroke();x.fillStyle='#0b1f3f';x.font='9px sans-serif';x.textAlign='center';x.fillText(i*200,75+46*Math.cos(a),78+46*Math.sin(a))}
+ const a=.75*Math.PI+Math.min(1,rpm/1600)*1.5*Math.PI;x.strokeStyle='#c0262d';x.lineWidth=3;x.beginPath();x.moveTo(75,75);x.lineTo(75+54*Math.cos(a),75+54*Math.sin(a));x.stroke();x.fillStyle='#0b2a5c';x.beginPath();x.arc(75,75,5,0,TAU);x.fill();x.fillStyle='#0b1f3f';x.font='10px sans-serif';x.fillText('RPM',75,108)}
+// graphs
+const CH=[['RPM',1],['Motor(+)/brake(−) torque N·m',2],['Current A (− discharge, + charge)',3],['Voltage V',4],['Electrical power W',5],['Recovered energy J',6],['Battery SoC %',7],['Temperature °C',8],['Kinetic energy J',9]],SH=['rgba(31,95,208,.15)','rgba(26,138,74,.2)','rgba(120,120,120,.15)','rgba(192,38,45,.2)','rgba(0,0,0,0)'],COL=['#1f5fd0','#d9730d','#c0262d','#6b2fa0','#0b2a5c','#1a8a4a','#0b7a8a','#b8470b','#444'];
+function drawG(){const c=$('gc'),x=c.getContext('2d'),W=c.width/3,Hh=c.height/3;x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);const win=+$('gz').value,te=H.length?H[H.length-1][0]:0,rows=H.filter(r=>r[0]>=te-win);
+ CH.forEach((ch,k)=>{const ox=(k%3)*W,oy=Math.floor(k/3)*Hh,px=ox+46,py=oy+24,pw=W-58,ph=Hh-48;x.strokeStyle='#c9d1df';x.lineWidth=1;x.strokeRect(px,py,pw,ph);x.fillStyle='#0b1f3f';x.font='13px sans-serif';x.textAlign='left';x.fillText(ch[0],ox+8,oy+16);
+  if(rows.length<2)return;const v=rows.map(r=>r[ch[1]]);let lo=Math.min(0,...v),hi=Math.max(...v);if(hi-lo<1e-9)hi=lo+1;
+  const t0=rows[0][0],sp=Math.max(te-t0,5),X=t=>px+(t-t0)/sp*pw,Y=y=>py+ph-(y-lo)/(hi-lo)*ph;
+  for(let i=0;i<rows.length-1;i++){x.fillStyle=SH[rows[i][10]];x.fillRect(X(rows[i][0]),py,X(rows[i+1][0])-X(rows[i][0])+1,ph)}
+  x.strokeStyle=COL[k];x.lineWidth=1.6;x.beginPath();rows.forEach((r,i)=>i?x.lineTo(X(r[0]),Y(r[ch[1]])):x.moveTo(X(r[0]),Y(r[ch[1]])));x.stroke();
+  x.fillStyle='#56627a';x.font='10px sans-serif';x.fillText(hi.toPrecision(3),ox+2,py+8);x.fillText(lo.toPrecision(3),ox+2,py+ph)})}
+let gpz=false;$('gp').onclick=()=>{gpz=!gpz;$('gp').textContent=gpz?'Resume graph':'Pause graph'};
+function dl_(u,n){const a=document.createElement('a');a.href=u;a.download=n;a.click()}
+function csv(){const h='time_s,rpm,torque_Nm,current_A,voltage_V,power_W,recovered_J,soc_pct,temp_C,kinetic_J,mode\n';dl_(URL.createObjectURL(new Blob(['# SIMULATED data - not measurements\n'+h+H.map(r=>r.join(',')).join('\n')],{type:'text/csv'})),'regenx_simulated.csv')}
+function png(){drawG();dl_($('gc').toDataURL('image/png'),'regenx_graphs_simulated.png')}
+// energy recovery analysis
+function exp_(regen){const s=newS();s.w=100;const E0=.5*J()*1e4;let n=0;while(s.w>.3&&s.t<900&&n++<2e5)step(s,.005,{mode:regen?'BRAKE':'COAST',acc:0,brk:.6,sc:'normal'});return{E0,Ek:.5*J()*s.w*s.w,Ef:s.Ef,Er:s.Erec,Ec:s.Ec,t:s.t}}
+function anaRun(){const A=exp_(false),B=exp_(true),f=v=>v.toFixed(1),p=(a,b)=>(100*a/b).toFixed(1)+' %';
+ $('at').innerHTML=`<tr><th>Quantity</th><th>A: Coast</th><th>B: Regen</th></tr>`+[['Starting kinetic energy (J)',f(A.E0),f(B.E0)],['Final kinetic energy (J)',f(A.Ek),f(B.Ek)],['Energy lost through friction (J)',f(A.Ef),f(B.Ef)],['Energy recovered electrically (J)',f(A.Er),f(B.Er)],['Conversion losses (J)',f(A.Ec),f(B.Ec)],['Time to slow down (s)',f(A.t),f(B.t)],['Percentage recovered',p(A.Er,A.E0),p(B.Er,B.E0)],['Balance residual (J)',(A.E0-A.Ek-A.Ef-A.Er-A.Ec).toExponential(1),(B.E0-B.Ek-B.Ef-B.Er-B.Ec).toExponential(1)]].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+ const c=$('bars'),x=c.getContext('2d');x.clearRect(0,0,900,200);x.font='13px sans-serif';[['A Coast',A,60],['B Regen',B,130]].forEach(([n,d,y])=>{x.fillStyle='#0b1f3f';x.fillText(n,6,y+22);let o=80;[[d.Ef,'#d9730d','Friction'],[d.Ec,'#6b2fa0','Conversion loss'],[d.Er,'#1a8a4a','Recovered'],[d.Ek,'#888','Final KE']].forEach(s=>{const w=s[0]/d.E0*800;x.fillStyle=s[1];x.fillRect(o,y,w,34);if(w>60){x.fillStyle='#fff';x.fillText(s[2],o+4,y+21)}o+=w})})}
+anaRun();
+// UI
+const set=(i,v)=>$(i).textContent=v;
+function ui(){const w=S.w,rpm=w*60/TAU,mi=C.mode,wh=S.Erec/3600;
+ set('rpm',rpm.toFixed(0));set('om',w.toFixed(2));set('td',S.Td.toFixed(3));set('tb',S.Tb.toFixed(3));set('vb',S.V.toFixed(2));set('ib',S.I.toFixed(3));set('pe',S.Pe.toFixed(2));set('ek',S.Ek.toFixed(2));set('pr',S.Pr.toFixed(2));set('er',S.Erec.toFixed(2));set('wh',wh.toFixed(5));set('soc',(S.soc*100).toFixed(4));set('tmp',S.tf?'ERR':S.T.toFixed(1));
+ const d=S.Ekb-S.Ek;set('ef',mi=='BRAKE'&&d>1e-6?(100*(S.Erec-S.Erb)/d).toFixed(1):'–');
+ set('mode',mi=='BRAKE'?(S.chg?'REGEN':'REGEN UNAVAILABLE'):mi=='ESTOP'?'EMERGENCY STOP':mi=='DRIVE'&&!S.dOK?'DRIVE INHIBITED':mi);
+ const prot=C.sc=='full'||S.soc>=.999?'Charging inhibited: battery full':S.tf?'Temp sensor fault: regen disabled':S.hot?'Over-temperature: charge/drive inhibited':C.sc=='noregen'?'Regeneration unavailable':S.soc<=.03?'Low battery: drive inhibited':latch?'Emergency stop latched':'Normal';
+ set('bmsv',prot);
+ const l1=mi=='DRIVE'&&S.dOK,l2=mi=='BRAKE'&&S.chg,l3=latch||S.hot||S.tf;
+ [[l1,'#2a6bff'],[l2,'#ffd400'],[l3,'#ff2020']].forEach((a,i)=>{$('l'+(i+1)).style.background=a[0]?a[1]:'#444';ledM[i].material.color.setHex(a[0]?[0x2a6bff,0xffd400,0xff2020][i]:0x333333);ledM[i].material.emissive.setHex(a[0]?[0x2a6bff,0xffd400,0xff2020][i]:0)});
+ const f=$('flow');let t='No energy transfer',col='var(--ln)';
+ if(mi=='DRIVE'&&S.Td>0&&S.Pe<-.5){t='Electrical source → Motor → Chain & sprocket → Flywheel';col='#1f5fd0'}
+ else if(mi=='BRAKE'&&S.Pr>.01){t='Flywheel → Transmission → Motor (generator) → Simulated recovery stage → Storage';col='#1a8a4a'}
+ else if(w>.5){t='Flywheel → Frictional losses';col='#d9730d'}
+ f.textContent=t;f.style.borderColor=col;gauge(rpm);
+ const m=[(S.soc*100).toFixed(4),S.V.toFixed(2),S.tf?'No data (sensor failure)':S.T.toFixed(1)+' °C',S.I>.001?'Charging':S.I<-.001?'Discharging':'Idle',prot,S.tf?'DS18B20 FAULT':'OK (simulated)'];m.forEach((v,i)=>set('m'+i,v))}
+let last=performance.now(),lcT=0;
+function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000);last=n;
+ if(!paused&&dt>0){const k=Math.ceil(dt/.004);for(let i=0;i<k;i++)step(S,dt/k,C);if(S.t-lastH>=.1){lastH=S.t;H.push([+S.t.toFixed(2),S.w*60/TAU,S.Td-S.Tb,S.I,S.V,S.Pe,S.Erec,S.soc*100,S.T,S.Ek,{DRIVE:0,BRAKE:1,COAST:2,ESTOP:3,IDLE:4}[C.mode]]);if(H.length>2400)H.shift()}}
+ if(!paused){fa+=S.w*.1*dt;fly.rotation.z=fa;spL.rotation.z=fa;spS.rotation.z=fa*P.RAT;chainAt(fa*R1)}
+ az+=(az2-az)*.12;el+=(el2-el)*.12;D+=(D2-D)*.12;tg.lerp(tg2,.12);
+ cam.position.set(tg.x+D*Math.sin(az)*Math.cos(el),tg.y+D*Math.sin(el),tg.z+D*Math.cos(az)*Math.cos(el));cam.lookAt(tg);
+ if(n-lcT>250){lcT=n;const q=Math.floor(n/2000)%3,mi=C.mode;const l1=mi=='BRAKE'?(S.chg?'REGEN':'REGEN N/A'):mi=='ESTOP'?'EMERGENCY STOP':mi;
+  const l2=S.hot||S.tf?(S.tf?'!TEMP SENSOR':'!OVERTEMP'):[`SoC:${(S.soc*100).toFixed(2)}%`,`V:${S.V.toFixed(1)} I:${S.I.toFixed(1)}`,`T:${S.T.toFixed(1)}C`][q];lcd(l1,l2);ui();if(!gpz&&$('lab').classList.contains('on'))drawG()}
+ R.render(sc,cam)}
+let fa=0;rz();chainAt(0);lcd('IDLE','SoC:60.00%');requestAnimationFrame(loop);
+// Arduino (read-only)
+let port,rdr,fields={};
+function line(s){if(!s)return;const e=$('ser');e.textContent+=s+'\n';if(e.textContent.length>8000)e.textContent=e.textContent.slice(-6000);e.scrollTop=1e9;set('al',s);const now=new Date().toLocaleTimeString();set('at3',now);
+ for(const m of s.matchAll(/([A-Za-z_][A-Za-z _]*?)\s*[:=]\s*(-?\d+\.?\d*)/g))fields[m[1].trim()]=[m[2],now];
+ $('at2').innerHTML='<tr><th>Field (as received)</th><th>Value</th><th>Received</th></tr>'+(Object.keys(fields).length?Object.entries(fields).map(([k,v])=>`<tr><td>${k}</td><td>${v[0]}</td><td>${v[1]}</td></tr>`).join(''):'<tr><td colspan=3>no data</td></tr>')}
+async function conn(){if(!navigator.serial){set('as','Web Serial unavailable in this browser/context. Virtual demonstration mode: use the 3D Laboratory tab (simulated, clearly labelled).');return}
+ try{port=await navigator.serial.requestPort();await port.open({baudRate:9600});set('as','Connected (read-only, 9600 baud). Waiting for data…');const dec=new TextDecoderStream();port.readable.pipeTo(dec.writable).catch(()=>{});rdr=dec.readable.getReader();let buf='';
+  for(;;){const{value,done}=await rdr.read();if(done)break;buf+=value;let i;while((i=buf.indexOf('\n'))>=0){line(buf.slice(0,i).trim());buf=buf.slice(i+1)}}}
+ catch(e){set('as','Not connected: '+(e.message||e))}}
+async function disc(){try{if(rdr)await rdr.cancel();if(port)await port.close()}catch(e){}set('as','Disconnected. No Arduino data – nothing here is simulated.')}
+</script></body></html>
