@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReGenX Regenerative Braking Demonstrator</title>
+<style>
+:root{--bg:#0e2237;--panel:#16314b;--panel2:#1c3d5c;--ink:#eaf1f7;--mute:#98adc2;--line:#2c4e6e;--drive:#3d8bff;--regen:#ffb300;--coast:#8fa2b4;--alarm:#ff4d4d;--ok:#3ddc84}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Archivo","Segoe UI",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 22px;border-bottom:1px solid var(--line)}
+header h1{font-size:20px;margin:0;font-weight:700}header small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dot{width:11px;height:11px;border-radius:50%;background:#6a7d90}.dot.on{background:var(--ok)}.dot.stale{background:var(--regen)}
+button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);padding:8px 14px;border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--ink)}button:focus-visible{outline:3px solid #8fc1ff;outline-offset:2px}
+button.p{background:var(--drive);border-color:var(--drive);color:#fff}button.dm{background:var(--regen);border-color:var(--regen);color:#10202f;font-weight:700}
+button.e{background:var(--alarm);border-color:var(--alarm);color:#fff;font-weight:700}
+#banner{display:none;max-width:1180px;margin:12px auto 0;background:var(--alarm);color:#fff;padding:10px 16px;border-radius:8px;font-weight:700}#banner.show{display:block}
+main{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;padding:14px 22px;max-width:1220px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{font-size:13px;margin:0 0 8px;color:var(--mute);font-weight:600}
+canvas{width:100%;display:block}
+.chip{display:inline-block;padding:2px 12px;border-radius:20px;font-weight:700;background:var(--coast);color:#10202f;margin-left:6px}
+.chip.DRIVE{background:var(--drive);color:#fff}.chip.REGEN{background:var(--regen)}.chip.bad{background:var(--alarm);color:#fff}
+#cap{min-height:44px;margin:8px 0 0;padding:8px 12px;background:var(--panel2);border-left:4px solid var(--regen);border-radius:4px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+label{font-size:13px;color:var(--mute);display:block;margin-top:10px}input[type=range]{width:100%}
+.hero{background:linear-gradient(160deg,#4a3500,#16314b 70%);border-color:#7a5a00}
+.hero .big{font-size:46px;font-weight:800;color:var(--regen);font-variant-numeric:tabular-nums;line-height:1.05}
+.hero .sub{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.m{border-left:4px solid var(--line);padding-left:10px}.m span{display:block;font-size:12px;color:var(--mute)}
+.m strong{font-size:24px;font-variant-numeric:tabular-nums}
+.m em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:4px;background:#27465f;color:var(--mute);margin-left:4px}
+.m.meas{border-color:var(--ok)}.m.meas em{background:#1d5a3a;color:#b8f5d2}
+.bar{height:14px;background:#0e2237;border-radius:7px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:75%;background:var(--ok);transition:width .2s}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}td{padding:3px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right}
+.wide{grid-column:1/-1}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+.note{font-size:12px;color:var(--mute);margin:8px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>ReGenX Regenerative Braking Demonstrator<small>Volt Wagon &middot; RV College of Engineering &middot; EV Technologies</small></h1>
+  <div class="tools"><span class="dot" id="dot"></span><span id="connTxt">Arduino not connected</span>
+    <button class="p" id="btnConn">Connect Arduino</button>
+    <button id="btnSnd">Sound: on</button>
+    <button class="dm" id="btnDemo">&#9654; Start auto demo</button></div>
+</header>
+<div id="banner" role="alert"></div>
+<main>
+  <section class="card">
+    <h2>Energy flow <span class="chip" id="chip">READY</span></h2>
+    <canvas id="sc" width="900" height="420" aria-label="Battery, motor-generator and flywheel animation"></canvas>
+    <div id="cap">Press Drive on the Arduino (or start the auto demo) to spin up the flywheel.</div>
+    <div class="btns">
+      <button class="p" data-c="D">Drive (D)</button><button class="dm" data-c="B">Brake / Regen (B)</button><button data-c="C">Coast (C)</button>
+      <button class="e" data-c="E">Emergency stop (E)</button><button data-c="R">Reset (R)</button>
+    </div>
+    <label>Regenerative braking strength: <b id="sv">70</b>%<input type="range" id="str" min="10" max="100" value="70"></label>
+  </section>
+
+  <section style="display:grid;gap:14px;align-content:start">
+    <div class="card hero">
+      <h2>Energy recovered by regenerative braking</h2>
+      <div class="big"><span id="eRecBig">0.0</span> J</div>
+      <div class="sub" id="heroSub">Simulated. Brake while the flywheel is spinning to recover energy.</div>
+    </div>
+    <div class="card">
+      <h2>Readings</h2>
+      <div class="grid">
+        <div class="m"><span>Speed</span><strong id="rpm">0</strong> rpm<em>simulated</em></div>
+        <div class="m"><span>Kinetic energy</span><strong id="ke">0.0</strong> J<em>simulated</em></div>
+        <div class="m"><span>Battery power</span><strong id="pw">0.0</strong> W<em>simulated</em></div>
+        <div class="m meas"><span>Temperature</span><strong id="tmp">--</strong> &deg;C<em>measured</em></div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--mute)">Battery state of charge (scaled 1 kJ demo battery)</div>
+      <div class="bar"><i id="socb"></i></div>
+      <strong id="soc">75.0%</strong> <span style="font-size:12px;color:var(--mute)">simulated &middot; Arduino counter: <span id="asoc">--</span>%</span>
+    </div>
+  </section>
+
+  <section class="card wide two">
+    <div><h2>Speed (rpm)</h2><canvas id="g1" width="560" height="190"></canvas></div>
+    <div><h2>Battery power (W): above zero charging, below zero discharging</h2><canvas id="g2" width="560" height="190"></canvas></div>
+  </section>
+
+  <section class="card wide">
+    <h2>Energy ledger (since reset)</h2>
+    <table>
+      <tr><td>Electrical energy used in Drive</td><td id="eIn">0.0 J</td></tr>
+      <tr><td>Mechanical energy removed by regen braking</td><td id="eBr">0.0 J</td></tr>
+      <tr><td>Electrical energy recovered</td><td id="eRec">0.0 J</td></tr>
+      <tr><td>Recovery efficiency (recovered &divide; braking energy)</td><td id="eEf">--</td></tr>
+      <tr><td>Recovered &divide; energy used in Drive</td><td id="eRt">--</td></tr>
+      <tr><td>Lost to friction / lost as heat</td><td id="eLs">0.0 J / 0.0 J</td></tr>
+      <tr><td>Conservation check (should stay near 0 J)</td><td id="eChk">0.00 J</td></tr>
+    </table>
+    <p class="note">Simulated model with illustrative constants (J = 0.010 kg&middot;m&sup2;, K = 0.03 V&middot;s/rad, R = 0.5 &Omega;, 3 A drive limit, ideal converter 90%). Only temperature is measured by the Arduino. Keys: D, B, C, E, R, M (mute).</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+const P={J:0.010,K:0.03,R:0.5,V:12,Imax:3,cap:1000,eta:0.9};
+const BAD=["HOT","STOP","LOW BAT","FULL","TEMP ERR"];
+const S={w:0,mode:"READY",soc:75,asoc:null,temp:null,last:0,Ein:0,Erec:0,Ebr:0,Efr:0,Eht:0,Pb:0,str:0.7,ang:0};
+const $=id=>document.getElementById(id);
+const h1=[],h2=[];let socSynced=false,lastPing=0;
+
+function step(dt){
+  const m=S.mode,ok=!BAD.includes(m);let Td=0,Tr=0,Pel=0,Prec=0,heat=0,Pg=0;
+  if(ok&&m==="DRIVE"){const I=Math.min(P.Imax,Math.max(0,(P.V-P.K*S.w)/P.R));Td=P.K*I;Pel=Td*S.w+I*I*P.R;heat=I*I*P.R;S.Ein+=Pel*dt;S.Eht+=heat*dt;}
+  else if(ok&&m==="REGEN"&&S.w>0){const RL=0.3+(1-S.str)*3,I=P.K*S.w/(P.R+RL);Tr=P.K*I;Pg=P.K*S.w*I;const Pl=I*I*RL;Prec=Pl*P.eta;heat=I*I*P.R+Pl*(1-P.eta);S.Erec+=Prec*dt;S.Ebr+=Pg*dt;S.Eht+=heat*dt;}
+  const Tf=S.w>0.01?0.003+0.00005*S.w:0;S.Efr+=Tf*S.w*dt;
+  S.w=Math.max(0,S.w+((Td-Tr-Tf)/P.J)*dt);S.Pb=Prec-Pel;
+  S.soc=Math.min(100,Math.max(0,S.soc+S.Pb*dt/P.cap*100));S.ang=(S.ang+S.w*dt)%(Math.PI*2);
+}
+const KE=()=>0.5*P.J*S.w*S.w, RPM=()=>S.w*60/(2*Math.PI);
+
+/* ---------- serial ---------- */
+let port=null,writer=null,reader=null,connected=false,pollT=null;const hasSerial="serial" in navigator;
+function setConn(t,c){$("connTxt").textContent=t;$("dot").className="dot "+c;$("btnConn").textContent=connected?"Disconnect":"Connect Arduino";}
+async function connect(){
+  if(!hasSerial){alert("Open this file in Chrome or Edge on a laptop (Web Serial needed).");return}
+  try{port=await navigator.serial.requestPort();await port.open({baudRate:9600});}catch(e){setConn("Could not open port: "+e.message,"");return}
+  writer=port.writable.getWriter();connected=true;S.last=0;socSynced=false;setConn("Connected, waiting for Arduino reset...","stale");readLoop();
+  setTimeout(()=>{if(connected){send("?");pollT=setInterval(()=>send("?"),1000);}},2500);
+}
+async function disconnect(){connected=false;clearInterval(pollT);
+  try{if(reader)await reader.cancel();}catch(e){}try{if(writer)writer.releaseLock();}catch(e){}try{if(port)await port.close();}catch(e){}
+  port=writer=reader=null;setConn("Arduino not connected","");}
+async function send(c){if(!connected||!writer)return;try{await writer.write(new TextEncoder().encode(c));}catch(e){disconnect();}}
+async function readLoop(){const dec=new TextDecoder();let buf="";
+  try{reader=port.readable.getReader();while(connected){const{value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf("\n"))>=0){handle(buf.slice(0,i).trim());buf=buf.slice(i+1);}if(buf.length>500)buf="";}}catch(e){}
+  try{reader&&reader.releaseLock();}catch(e){}if(connected)disconnect();}
+function handle(l){
+  if(l.startsWith("STATUS,")){const f=l.split(",");if(f.length<5)return;const s=parseInt(f[2]),t=parseFloat(f[3]);if(isNaN(s)||isNaN(t))return;
+    S.last=performance.now();setMode(f[1].trim());S.temp=t<=-50?null:t;S.asoc=s;if(!socSynced||S.mode==="READY"){S.soc=s;socSynced=true;}}
+  else if(l.startsWith("EVENT,")){S.last=performance.now();setMode(l.slice(6).trim());}
+}
+function setMode(m){if(m==="READY"&&S.mode!=="READY")resetLedger();S.mode=m;}
+function resetLedger(){S.Ein=S.Erec=S.Ebr=S.Efr=S.Eht=0;S.w=0;h1.length=h2.length=0;lastPing=0;}
+function command(c){
+  if(connected){send(c);return}
+  const map={D:"DRIVE",B:"REGEN",C:"COAST",E:"STOP",R:"READY"};
+  if(c==="R"){S.soc=75;resetLedger();}
+  if(c==="D"&&S.soc<=10)return setMode("LOW BAT");if(c==="B"&&S.soc>=100)return setMode("FULL");
+  S.mode=map[c]||S.mode;
+}
+
+/* ---------- sound ---------- */
+let ac=null,o1,o2,lp,g,muted=false;
+function audioInit(){if(ac){if(ac.state==="suspended")ac.resume();return}
+  ac=new(window.AudioContext||window.webkitAudioContext)();o1=ac.createOscillator();o1.type="sawtooth";o2=ac.createOscillator();o2.type="sine";
+  lp=ac.createBiquadFilter();lp.type="lowpass";g=ac.createGain();g.gain.value=0;o1.connect(lp);o2.connect(lp);lp.connect(g);g.connect(ac.destination);o1.start();o2.start();}
+function tone(f,d,v,type){if(!ac||muted)return;const o=ac.createOscillator(),gn=ac.createGain(),t=ac.currentTime;o.type=type||"sine";o.frequency.value=f;
+  gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(gn);gn.connect(ac.destination);o.start();o.stop(t+d);}
+function sound(){if(!ac)return;const t=ac.currentTime,rpm=RPM(),bad=BAD.includes(S.mode);
+  if(muted||bad||rpm<5){g.gain.setTargetAtTime(0,t,0.05);return}
+  const f=35+rpm*0.045;o1.frequency.setTargetAtTime(f,t,0.05);o2.frequency.setTargetAtTime(S.mode==="REGEN"?f*3:f*2,t,0.05);
+  lp.frequency.setTargetAtTime(450+rpm*0.8,t,0.1);g.gain.setTargetAtTime(Math.min(0.14,0.03+rpm/30000+(S.mode==="DRIVE"?0.03:0)),t,0.08);
+  if(S.mode==="REGEN"&&S.Erec-lastPing>=5){lastPing=S.Erec;tone(1320,0.25,0.12);}}
+setInterval(()=>{if(BAD.includes(S.mode))tone(880,0.25,0.08,"square");},700);
+
+/* ---------- auto demo ---------- */
+const steps=[
+ {c:"R",t:1,cap:"Reset: battery at 75% (simulated), flywheel stopped."},
+ {c:"D",until:()=>RPM()>2300,max:10,cap:"DRIVE: battery electrical energy becomes rotational kinetic energy (E = &frac12; J &omega;&sup2;). The motor is acting as a motor."},
+ {c:"B",until:()=>RPM()<400,max:15,cap:"REGEN BRAKE: the motor becomes a generator. Back EMF drives current into the battery and the flywheel slows faster than friction alone."},
+ {c:"D",until:()=>RPM()>2000,max:8,cap:"DRIVE again: spin up for a second comparison."},
+ {c:"C",t:5,cap:"COAST: no braking. Only friction slows the flywheel, and no energy is recovered."},
+ {c:"B",until:()=>RPM()<30,max:20,cap:"REGEN BRAKE to a stop: compare how much faster it stops than coasting."}];
+let demo={on:false,i:-1,t:0};
+function startDemo(){demo={on:true,i:-1,t:0};$("btnDemo").innerHTML="&#9632; Stop demo";next();}
+function stopDemo(msg){demo.on=false;$("btnDemo").innerHTML="&#9654; Start auto demo";if(msg)$("cap").innerHTML=msg;}
+function next(){demo.i++;demo.t=0;if(demo.i>=steps.length){stopDemo("Demo complete. Energy recovered: <b>"+S.Erec.toFixed(1)+" J</b>, about "+(S.Ebr>1?(100*S.Erec/S.Ebr).toFixed(0):"--")+"% of the braking energy. The rest was lost as heat and friction. (Simulated.)");return}
+  const s=steps[demo.i];command(s.c);$("cap").innerHTML=s.cap;}
+function demoTick(dt){if(!demo.on)return;demo.t+=dt;const s=steps[demo.i];if(!s)return;
+  if(BAD.includes(S.mode)){stopDemo("Demo stopped by BMS protection: "+S.mode+".");return}
+  if(demo.t>=0.6&&((s.t&&demo.t>=s.t)||(s.until&&(s.until()||demo.t>=s.max))))next();}
+
+/* ---------- drawing ---------- */
+const sc=$("sc"),c=sc.getContext("2d");const parts=[];let spawn=0;
+function line(x1,y1,x2,y2,w,col){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
+function scene(dt){
+  const W=900,H=420,cx=680,cy=210,R=140,bad=BAD.includes(S.mode);
+  c.clearRect(0,0,W,H);
+  const col=bad?"#ff4d4d":S.mode==="DRIVE"?"#3d8bff":S.mode==="REGEN"?"#ffb300":"#8fa2b4";
+  // wires
+  line(150,210,260,210,6,"#2c4e6e");line(400,210,cx-30,210,10,"#2c4e6e");
+  // battery
+  c.strokeStyle="#98adc2";c.lineWidth=3;c.strokeRect(36,140,114,140);c.fillStyle="#98adc2";c.fillRect(80,130,26,10);
+  const lv=S.soc/100;c.fillStyle=S.soc<=10?"#ff4d4d":"#3ddc84";c.fillRect(40,276-132*lv,106,132*lv);
+  c.fillStyle="#eaf1f7";c.font="700 20px Archivo,Segoe UI,sans-serif";c.textAlign="center";c.fillText(S.soc.toFixed(0)+"%",93,215);c.font="13px Archivo,sans-serif";c.fillStyle="#98adc2";c.fillText("Battery",93,305);
+  // motor / generator
+  c.fillStyle="#244766";c.fillRect(260,165,140,90);c.strokeStyle=col;c.lineWidth=4;c.strokeRect(260,165,140,90);
+  c.fillStyle="#eaf1f7";c.font="700 15px Archivo,sans-serif";c.fillText(S.mode==="REGEN"?"Generator":S.mode==="DRIVE"?"Motor":"Motor / Gen",330,215);c.fillStyle="#98adc2";c.font="13px Archivo,sans-serif";c.fillText("Flywheel drive",330,282);
+  // particles
+  const act=!bad&&(S.mode==="DRIVE"||(S.mode==="REGEN"&&S.w>1));
+  spawn+=dt;if(act&&spawn>0.07){spawn=0;const d=S.mode==="DRIVE"?1:-1;parts.push({u:d>0?0:1,d,L:0},{u:d>0?0:1,d,L:1});}
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.u+=p.d*dt*0.7;if(p.u<0||p.u>1){parts.splice(i,1);continue}
+    const x=p.L?400+p.u*(cx-30-400):150+p.u*110;c.fillStyle=p.L?"#cfd9e3":(p.d>0?"#3d8bff":"#ffb300");c.beginPath();c.arc(x,210,p.L?5:6,0,7);c.fill();}
+  // flywheel
+  const rpm=RPM(),gr=c.createRadialGradient(cx-30,cy-30,20,cx,cy,R+14);gr.addColorStop(0,"#d5dde5");gr.addColorStop(1,"#5b6c7c");
+  c.fillStyle="rgba(0,0,0,.25)";c.beginPath();c.arc(cx+6,cy+8,R+14,0,7);c.fill();
+  c.lineWidth=30;c.strokeStyle=gr;c.beginPath();c.arc(cx,cy,R,0,7);c.stroke();
+  c.lineWidth=5;c.strokeStyle=col;c.globalAlpha=0.5+Math.min(0.5,rpm/4000);c.beginPath();c.arc(cx,cy,R+24,0,7);c.stroke();c.globalAlpha=1;
+  const blur=rpm>900?3:1;
+  for(let b=0;b<blur;b++){c.save();c.translate(cx,cy);c.rotate(S.ang-b*Math.min(0.12,S.w*0.0006));c.globalAlpha=b?0.25:1;
+    c.strokeStyle="#9fb2c4";c.lineWidth=14;for(let i=0;i<6;i++){c.rotate(Math.PI/3);line(0,0,R-12,0,14,"#9fb2c4");}
+    if(!b){c.fillStyle=col;c.beginPath();c.arc(R,0,10,0,7);c.fill();}c.restore();}
+  c.globalAlpha=1;c.fillStyle="#0e2237";c.beginPath();c.arc(cx,cy,26,0,7);c.fill();c.fillStyle=col;c.beginPath();c.arc(cx,cy,10,0,7);c.fill();
+  c.fillStyle="#98adc2";c.font="13px Archivo,sans-serif";c.fillText("Flywheel "+Math.round(rpm)+" rpm",cx,H-14);
+}
+function graph(cv,arr,key,min,max,color,zero){const x=cv.getContext("2d"),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+  x.strokeStyle="#2c4e6e";x.lineWidth=1;const zy=H-(0-min)/(max-min)*H;x.beginPath();x.moveTo(0,zy);x.lineTo(W,zy);x.stroke();
+  if(arr.length<2)return;x.strokeStyle=color;x.lineWidth=2.5;x.beginPath();arr.forEach((v,i)=>{const px=(300-arr.length+i)*W/300,py=H-(Math.min(max,Math.max(min,v))-min)/(max-min)*H;i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();}
+function ui(){
+  const st=connected?(performance.now()-S.last>3000?"stale":"on"):"";if(connected)setConn(st==="on"?"Arduino connected":"Connected, no data for 3 s (wrong port?)",st);
+  const bad=BAD.includes(S.mode),msg={HOT:"Overheating protection: torque disabled",STOP:"Emergency stop: torque disabled","LOW BAT":"Low battery protection: Drive blocked",FULL:"Battery full: regenerative charging blocked","TEMP ERR":"Temperature sensor error: torque disabled"};
+  $("banner").className=bad?"show":"";$("banner").textContent=msg[S.mode]||"";
+  const ch=$("chip");ch.textContent=S.mode;ch.className="chip "+(bad?"bad":S.mode);
+  $("rpm").textContent=Math.round(RPM());$("ke").textContent=KE().toFixed(1);$("pw").textContent=S.Pb.toFixed(1);$("tmp").textContent=S.temp==null?"--":S.temp.toFixed(1);
+  $("soc").textContent=S.soc.toFixed(1)+"%";$("socb").style.width=S.soc+"%";$("socb").style.background=S.soc<=10?"#ff4d4d":"#3ddc84";$("asoc").textContent=S.asoc==null?"--":S.asoc;
+  const f=x=>x.toFixed(1)+" J";$("eRecBig").textContent=S.Erec.toFixed(1);$("eRec").textContent=f(S.Erec);$("eIn").textContent=f(S.Ein);$("eBr").textContent=f(S.Ebr);
+  $("eEf").textContent=S.Ebr>0.5?(100*S.Erec/S.Ebr).toFixed(1)+"%":"--";$("eRt").textContent=S.Ein>1?(100*S.Erec/S.Ein).toFixed(1)+"%":"--";
+  $("eLs").textContent=f(S.Efr)+" / "+f(S.Eht);$("eChk").textContent=(S.Ein-S.Erec-S.Efr-S.Eht-KE()).toFixed(2)+" J";
+  $("heroSub").textContent=S.Erec>0.5?"Enough to light a 1 W LED for about "+S.Erec.toFixed(0)+" s. Simulated, not measured.":"Simulated. Brake while the flywheel is spinning to recover energy.";
+}
+let t0=performance.now(),ha=0;
+function frame(t){const dt=Math.min(0.05,(t-t0)/1000);t0=t;for(let i=0;i<5;i++)step(dt/5);demoTick(dt);
+  ha+=dt;if(ha>=0.1){ha=0;h1.push(RPM());h2.push(S.Pb);if(h1.length>300){h1.shift();h2.shift();}}
+  scene(dt);graph($("g1"),h1,"",0,4000,"#3d8bff");graph($("g2"),h2,"",-30,30,"#ffb300");ui();sound();requestAnimationFrame(frame);}
+$("btnConn").onclick=()=>{audioInit();connected?disconnect():connect();};
+$("btnSnd").onclick=()=>{audioInit();muted=!muted;$("btnSnd").textContent="Sound: "+(muted?"off":"on");};
+$("btnDemo").onclick=()=>{audioInit();demo.on?stopDemo("Demo stopped."):startDemo();};
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{audioInit();if(demo.on)stopDemo("");command(b.dataset.c);});
+$("str").oninput=e=>{S.str=e.target.value/100;$("sv").textContent=e.target.value;};
+addEventListener("keydown",e=>{const k=e.key.toUpperCase();if("DBCER".includes(k)&&k.length===1){audioInit();command(k);}if(k==="M"){audioInit();muted=!muted;$("btnSnd").textContent="Sound: "+(muted?"off":"on");}});
+if(hasSerial)navigator.serial.addEventListener("disconnect",()=>{if(connected)disconnect();});
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
